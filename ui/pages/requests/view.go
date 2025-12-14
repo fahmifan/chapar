@@ -63,6 +63,7 @@ type View struct {
 	onTitleChanged                 func(id, title, containerType string)
 	onNewRequest                   func(requestType domain.RequestType)
 	onImport                       func(importType string)
+	onImportPaste                  func(pasteType string, pastedText string)
 	onNewCollection                func()
 	onTabClose                     func(id string)
 	onTreeViewNodeDoubleClicked    func(id string)
@@ -354,6 +355,10 @@ func (v *View) SetOnSubmit(f func(id, containerType string)) {
 
 func (v *View) SetOnImport(f func(importType string)) {
 	v.onImport = f
+}
+
+func (v *View) SetOnImportPaste(f func(pasteType string, pastedText string)) {
+	v.onImportPaste = f
 }
 
 func (v *View) SetOnTitleChanged(onTitleChanged func(id, title, containerType string)) {
@@ -1127,12 +1132,31 @@ func (v *View) showCreateNewModal() {
 
 func (v *View) showImportModal() {
 	m := modals.NewImportModal()
+	curlModal := modals.NewCurlImportModal(func(text string) {
+		v.onImportPaste("curl", text)
+		m.CloseBtn.Click()
+		v.Base.CloseModal()
+	})
+
 	v.SetModal(func(gtx layout.Context) layout.Dimensions {
 		if m.CloseBtn.Clicked(gtx) {
 			v.Base.CloseModal()
 		}
 
 		for _, item := range m.Items {
+			if item.Key == "curl" && item.Clickable.Clicked(gtx) {
+				v.Base.CloseModal()
+				v.SetModal(func(gtx layout.Context) layout.Dimensions {
+					if curlModal.CloseBtn.Clicked(gtx) {
+						v.Base.CloseModal()
+					}
+
+					return curlModal.Layout(gtx, v.theme)
+				})
+
+				continue
+			}
+
 			if item.Clickable.Clicked(gtx) {
 				v.Base.CloseModal()
 				if v.onImport != nil {

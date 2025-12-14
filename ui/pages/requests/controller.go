@@ -51,6 +51,7 @@ func NewController(view *View, repo repository.RepositoryV2, model *state.Reques
 
 	view.SetOnNewRequest(c.onNewRequest)
 	view.SetOnImport(c.onImport)
+	view.SetOnImportPaste(c.onImportPaste)
 	view.SetOnNewCollection(c.onNewCollection)
 	view.SetOnTitleChanged(c.onTitleChanged)
 	view.SetOnTreeViewNodeClicked(c.onTreeViewNodeClicked)
@@ -827,6 +828,16 @@ func (c *Controller) onNewRequest(requestType domain.RequestType) {
 	clone.MetaData.ID = req.MetaData.ID
 	c.view.OpenRequestContainer(clone)
 	c.view.SwitchToTab(req.MetaData.ID)
+}
+
+func (c *Controller) onImportPaste(importType string, pastedText string) {
+	switch importType {
+	case "curl":
+		err := importer.ImportCurlCommand(pastedText, c.repo)
+		if err != nil {
+			c.view.showError(fmt.Errorf("failed to import curl command, %w", err))
+		}
+	}
 }
 
 func (c *Controller) onImport(importType string) {
